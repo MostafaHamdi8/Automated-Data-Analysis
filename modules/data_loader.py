@@ -1,4 +1,4 @@
-"""Dynamic CSV/Excel loader, intelligent data type detection, and sample datasets."""
+"""Dynamic CSV/Excel loader and intelligent data type detection."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import warnings
 from typing import Any, BinaryIO, Dict, List, Optional, Tuple, Union
 
 import chardet
-import numpy as np
 import pandas as pd
 
 SUPPORTED_EXTENSIONS = (".csv", ".xlsx", ".xls", ".xlsm")
@@ -403,121 +402,3 @@ def get_column_type_summary(
             }
         )
     return pd.DataFrame(rows)
-
-
-def generate_sample_retail_dataset(seed: int = 42, rows: int = 450) -> pd.DataFrame:
-    """Generate a realistic retail sales demo dataset with mixed types, missing values, duplicates, and outliers."""
-    rng = np.random.default_rng(seed)
-    start_date = pd.Timestamp("2024-01-01")
-    order_dates = start_date + pd.to_timedelta(rng.integers(0, 365, size=rows), unit="D")
-
-    regions = ["North America", "Europe", "Asia-Pacific", "Latin America", "Middle East"]
-    categories = ["Electronics", "Furniture", "Office Supplies", "Accessories", "Software"]
-    channels = ["Online", "Retail Store", "Enterprise Direct", "Partner"]
-    segments = ["Consumer", "Small Business", "Enterprise"]
-
-    cat_choices = rng.choice(categories, size=rows, p=[0.28, 0.20, 0.22, 0.16, 0.14])
-    base_price = {
-        "Electronics": 480,
-        "Furniture": 340,
-        "Office Supplies": 45,
-        "Accessories": 65,
-        "Software": 220,
-    }
-    unit_price = np.array([max(10.0, rng.normal(base_price[c], base_price[c] * 0.28)) for c in cat_choices])
-    quantity = rng.integers(1, 16, size=rows)
-    discount = rng.choice([0.0, 0.05, 0.10, 0.15, 0.20, 0.25], size=rows, p=[0.35, 0.20, 0.20, 0.12, 0.08, 0.05])
-    revenue = np.round(unit_price * quantity * (1.0 - discount), 2)
-    margin = rng.uniform(0.18, 0.52, size=rows)
-    profit = np.round(revenue * margin, 2)
-    rating = np.round(np.clip(rng.normal(4.1, 0.72, size=rows), 1.0, 5.0), 1)
-    returned = rng.choice([True, False], size=rows, p=[0.11, 0.89])
-
-    df = pd.DataFrame(
-        {
-            "OrderID": [f"ORD-{10000 + i}" for i in range(rows)],
-            "OrderDate": order_dates,
-            "Region": rng.choice(regions, size=rows, p=[0.34, 0.26, 0.22, 0.10, 0.08]),
-            "Category": cat_choices,
-            "Channel": rng.choice(channels, size=rows),
-            "CustomerSegment": rng.choice(segments, size=rows, p=[0.50, 0.30, 0.20]),
-            "Quantity": quantity,
-            "UnitPrice": np.round(unit_price, 2),
-            "Discount": discount,
-            "Revenue": revenue,
-            "Profit": profit,
-            "CustomerRating": rating,
-            "Returned": returned,
-        }
-    )
-
-    # Inject realistic missing values
-    for col, rate in [("CustomerRating", 0.09), ("Region", 0.04), ("Discount", 0.06), ("Profit", 0.05)]:
-        idx = rng.choice(df.index, size=int(rows * rate), replace=False)
-        df.loc[idx, col] = np.nan
-
-    # Inject a few realistic outliers in Revenue & UnitPrice
-    outlier_idx = rng.choice(df.index, size=6, replace=False)
-    df.loc[outlier_idx[:3], "Revenue"] = df.loc[outlier_idx[:3], "Revenue"] * 7.5
-    df.loc[outlier_idx[3:], "UnitPrice"] = df.loc[outlier_idx[3:], "UnitPrice"] * 5.2
-
-    # Inject a handful of duplicate records
-    dup_rows = df.sample(8, random_state=seed)
-    df = pd.concat([df, dup_rows], ignore_index=True)
-    return df
-
-
-def generate_sample_survey_dataset(seed: int = 99, rows: int = 500) -> pd.DataFrame:
-    """Generate a synthetic developer-survey-style demo dataset (no real survey data hardcoded)."""
-    rng = np.random.default_rng(seed)
-    countries = ["United States", "Germany", "India", "United Kingdom", "Canada", "Brazil", "Egypt", "Japan"]
-    roles = ["Backend Developer", "Full-Stack Developer", "Data Scientist", "DevOps Engineer", "Frontend Developer", "ML Engineer"]
-    ed_levels = ["Bachelor's degree", "Master's degree", "Some college", "Doctoral degree", "Self-taught"]
-    remote = ["Remote", "Hybrid", "In-person"]
-    langs = ["Python", "JavaScript", "TypeScript", "Java", "C#", "Go", "Rust", "SQL"]
-
-    years_code = np.clip(np.round(rng.gamma(3.2, 2.8, size=rows), 1), 0.5, 42.0)
-    age = np.clip(np.round(19 + years_code + rng.normal(3.5, 3.0, size=rows)), 18, 68).astype(int)
-    country_choices = rng.choice(countries, size=rows, p=[0.26, 0.14, 0.16, 0.12, 0.08, 0.08, 0.08, 0.08])
-    country_mult = {
-        "United States": 1.38, "Germany": 0.92, "India": 0.34, "United Kingdom": 0.98,
-        "Canada": 1.05, "Brazil": 0.44, "Egypt": 0.32, "Japan": 0.85,
-    }
-    salary = np.array(
-        [
-            max(12_000, rng.normal((58_000 + yc * 4_900) * country_mult[c], 18_000))
-            for yc, c in zip(years_code, country_choices)
-        ]
-    )
-    job_sat = np.clip(np.round(rng.normal(6.8, 1.9, size=rows), 1), 1.0, 10.0)
-    ai_usage = rng.choice(["Daily", "Weekly", "Monthly", "Rarely", "Never"], size=rows, p=[0.42, 0.25, 0.11, 0.12, 0.10])
-    open_source = rng.choice(["Yes", "No"], size=rows, p=[0.46, 0.54])
-
-    df = pd.DataFrame(
-        {
-            "ResponseId": np.arange(1, rows + 1),
-            "Country": country_choices,
-            "Age": age,
-            "YearsCode": years_code,
-            "MainRole": rng.choice(roles, size=rows),
-            "EdLevel": rng.choice(ed_levels, size=rows, p=[0.45, 0.27, 0.12, 0.07, 0.09]),
-            "RemoteWork": rng.choice(remote, size=rows, p=[0.46, 0.36, 0.18]),
-            "PrimaryLanguage": rng.choice(langs, size=rows, p=[0.24, 0.18, 0.14, 0.11, 0.09, 0.08, 0.06, 0.10]),
-            "AnnualCompUSD": np.round(salary, 0),
-            "JobSatisfaction": job_sat,
-            "AIUsage": ai_usage,
-            "ContributesOSS": open_source,
-            "SurveyDate": pd.Timestamp("2026-05-01") + pd.to_timedelta(rng.integers(0, 45, size=rows), unit="D"),
-        }
-    )
-
-    # Inject missing values & outliers & duplicates
-    for col, rate in [("AnnualCompUSD", 0.12), ("JobSatisfaction", 0.08), ("RemoteWork", 0.05), ("YearsCode", 0.03)]:
-        idx = rng.choice(df.index, size=int(rows * rate), replace=False)
-        df.loc[idx, col] = np.nan
-
-    out_idx = rng.choice(df.index, size=5, replace=False)
-    df.loc[out_idx, "AnnualCompUSD"] = rng.uniform(550_000, 1_100_000, size=5)
-    dup_rows = df.sample(6, random_state=seed)
-    df = pd.concat([df, dup_rows], ignore_index=True)
-    return df

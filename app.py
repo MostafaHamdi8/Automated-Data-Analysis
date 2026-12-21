@@ -10,8 +10,6 @@ import streamlit as st
 from modules.data_loader import (
     DatasetLoadError,
     detect_column_types,
-    generate_sample_retail_dataset,
-    generate_sample_survey_dataset,
     get_excel_sheet_names,
     load_dataset_bytes,
 )
@@ -60,7 +58,7 @@ def _cached_load_bytes(file_bytes: bytes, filename: str, sheet_name: str | int, 
 
 
 def _render_sidebar() -> str:
-    """Render branding, dataset uploader, sample loaders, active dataset info, and navigation."""
+    """Render branding, dataset uploader, active dataset info, and navigation."""
     with st.sidebar:
         st.markdown(
             """
@@ -135,36 +133,6 @@ def _render_sidebar() -> str:
                         st.error(str(exc))
                     except Exception as exc:
                         st.error(f"Unexpected error while reading file: {exc}")
-
-        # Quick Demo Dataset Loaders
-        with st.expander("Try a sample dataset", expanded=(st.session_state.get("working_df") is None)):
-            if st.button("Load Retail Sales Demo", width="stretch", key="btn_demo_retail"):
-                demo_df = generate_sample_retail_dataset()
-                d_types, t_issues = detect_column_types(demo_df)
-                meta = {
-                    "filename": "retail_sales_demo.csv",
-                    "format": "Demo (Retail)",
-                    "size_bytes": int(demo_df.memory_usage(deep=True).sum()),
-                    "rows": len(demo_df),
-                    "columns": demo_df.shape[1],
-                }
-                load_dataframe_into_state(demo_df, meta, d_types, t_issues, upload_signature="demo_retail")
-                st.session_state.pop("latest_pdf_bytes", None)
-                st.rerun()
-
-            if st.button("Load Developer Survey Demo", width="stretch", key="btn_demo_survey"):
-                demo_df = generate_sample_survey_dataset()
-                d_types, t_issues = detect_column_types(demo_df)
-                meta = {
-                    "filename": "developer_survey_demo.csv",
-                    "format": "Demo (Survey)",
-                    "size_bytes": int(demo_df.memory_usage(deep=True).sum()),
-                    "rows": len(demo_df),
-                    "columns": demo_df.shape[1],
-                }
-                load_dataframe_into_state(demo_df, meta, d_types, t_issues, upload_signature="demo_survey")
-                st.session_state.pop("latest_pdf_bytes", None)
-                st.rerun()
 
         # Active dataset pill & Reset button
         active_df = st.session_state.get("working_df")
