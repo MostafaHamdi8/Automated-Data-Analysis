@@ -70,7 +70,7 @@ automated_data_analysis/
 ├── modules/
 │   ├── __init__.py
 │   ├── utils.py                  # Formatting, session state, caching fingerprints, UI helpers
-│   ├── data_loader.py            # CSV/Excel loading, auto type detection, sample demo generators
+│   ├── data_loader.py            # CSV/Excel loading and auto type detection
 │   ├── data_quality.py           # Automated quality assessment, IQR outliers, recommendations
 │   ├── data_cleaning.py          # Missing values, duplicates, type conversion, outlier handling
 │   ├── filtering.py              # Dynamic multi-column filtering engine
@@ -90,7 +90,7 @@ automated_data_analysis/
 │   └── export.py
 └── tests/
     ├── __init__.py
-    └── test_platform.py          # Pytest suite covering 7 dataset scenarios & edge cases
+    └── test_platform.py          # Pytest suite covering dataset scenarios & edge cases
 ```
 
 ---
